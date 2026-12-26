@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Keliling Nusantara</title>
-<meta name="claude:search" content="Keliling Nusantara, game papan properti 3D bertema Indonesia dalam bahasa Indonesia. Satu pemain melawan tiga komputer: lempar dadu, beli kota, kawasan, dan pulau, lalu bangun warung sampai hotel. Papan cerah mengelilingi pulau tropis dengan gunung, sawah, dan perahu. Sejenis board game jual beli tanah.">
+<meta name="claude:search" content="Keliling Nusantara, game papan properti 3D bertema Indonesia dalam bahasa Indonesia. Main sendiri melawan komputer atau bareng teman 2 sampai 4 orang memakai kode room: lempar dadu, beli kota, kawasan, dan pulau, lalu bangun warung sampai hotel. Papan cerah mengelilingi pulau tropis dengan gunung, sawah, dan perahu. Sejenis board game jual beli tanah.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Game papan 3D Indonesia. Beli kota dari Medan sampai Jayapura, bangun warung sampai hotel, dan jadilah yang paling makmur.">
+<meta name="description" content="Game papan 3D Indonesia. Main sendiri atau bareng teman 2 sampai 4 orang. Beli kota, bangun warung sampai hotel, jadi yang paling makmur.">
 <meta name="theme-color" content="#35bfc4">
-<meta property="og:type" content="website"><meta property="og:title" content="Keliling Nusantara"><meta property="og:description" content="Game papan 3D Indonesia. Beli kota dari Medan sampai Jayapura, bangun warung sampai hotel, dan jadilah yang paling makmur.">
+<meta property="og:type" content="website"><meta property="og:title" content="Keliling Nusantara"><meta property="og:description" content="Game papan 3D Indonesia. Main sendiri atau bareng teman 2 sampai 4 orang. Beli kota, bangun warung sampai hotel, jadi yang paling makmur.">
 <meta property="og:url" content="https://s2astudio.github.io/Keliling-Nusantara/"><meta property="og:image" content="https://s2astudio.github.io/Keliling-Nusantara/pratinjau.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Grandstander:wght@700;800;900&display=swap">
@@ -40,14 +40,35 @@ canvas#dunia{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 #mode button{min-height:54px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--garis);font:800 17px/1.15 var(--judul);padding:6px}
 #mode small{display:block;font:500 13px/1.25 Figtree,sans-serif}#mode button[aria-pressed=true]{background:var(--kunyit);box-shadow:inset 0 0 0 2px var(--tinta)}
 #mulai{margin-top:12px;display:flex;gap:10px}#mulai .t{flex:1;min-height:58px;font-size:22px}
+.bawah{flex:0 1 auto;max-height:100%;overflow-y:auto}#menu.room{justify-content:flex-end}#menu.room .spanduk,#menu.room #kerja{display:none}#menu.room #tokoh{margin-bottom:12px}#undang .t{font-size:17px;padding-inline:6px}@media(max-height:720px){#menu.room #tokoh img{aspect-ratio:1/.62}#menu.room .koderoom b{font-size:28px}#kursi div{min-height:42px}#kursi img{width:34px;height:34px}}
+.lebar{display:block;width:100%;margin-top:12px}a.t{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit}
+#pintu label{display:block;margin:12px 0 5px;font-weight:700}#pintu input{width:100%;height:50px;border:2px solid var(--tinta);border-radius:12px;padding:0 14px;background:#fff;color:inherit;font:700 18px Figtree,sans-serif}#pintu input:focus{outline:3px solid #1f7fd1}#kode{text-transform:uppercase}
+.baris2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.galat{color:#b3261a;font-weight:700;min-height:22px;margin-top:9px}.tautan{display:block;margin:6px auto 0;min-height:44px;padding:0 16px;font-weight:700;text-decoration:underline}
+.koderoom{text-align:center;font-weight:700}.koderoom b{display:block;font:900 34px/1.1 var(--judul);letter-spacing:.04em;color:var(--cabai)}
+#kursi{display:grid;gap:6px;margin:10px 0 12px}#kursi div{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:4px 10px 4px 4px;min-height:48px;font-weight:700}#kursi img{width:40px;height:40px;border-radius:9px;object-fit:cover}#kursi .k{background:none;box-shadow:inset 0 0 0 2px var(--garis);color:var(--redup);font-weight:500}#kursi small{font-size:13px;color:var(--redup)}#kursi button{min-height:44px;padding:0 6px;font-weight:700;color:#b3261a;font-size:14px}
+.pesanlobi{text-align:center;font-weight:700;margin-top:10px;min-height:22px}
 @media (orientation:landscape) and (max-height:560px){#menu{flex-direction:row;align-items:center;justify-content:space-evenly;gap:16px;padding:0 16px}.spanduk{width:40vw;margin:0}.spanduk h1{font-size:clamp(30px,5.4vw,52px)}.bawah{width:48vw;border-radius:24px;padding-bottom:14px;max-height:96vh;overflow:auto}#tokoh img{aspect-ratio:1/.7}}
 </style>
 <main id="menu">
   <header class="spanduk"><h1>Keliling Nusantara</h1><p>Siapa paling makmur dari Medan sampai Jayapura?</p></header>
   <section class="bawah" aria-label="Siapkan permainan">
     <div id="tokoh" role="group" aria-label="Pilih tokoh"></div><p id="kerja"></p>
+    <div id="siapkan">
     <div id="mode" class="dua" role="group" aria-label="Pilih mode"><button data-m="cepat" aria-pressed="true">Cepat<small>20 ronde, terkaya menang</small></button><button data-m="tuntas" aria-pressed="false">Tuntas<small>Sampai lawan bangkrut</small></button></div>
     <div id="mulai"><button class="t" id="lanjut" hidden>Lanjutkan</button><button class="t u" id="main" disabled>Menyiapkan…</button></div>
+    <button class="t k lebar" id="bareng" disabled>Main bareng teman</button>
+    </div>
+    <div id="pintu" hidden>
+      <label for="nama">Nama panggilanmu</label><input id="nama" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Contoh: Budi">
+      <button class="t u lebar" id="buatroom">Buat room baru</button>
+      <label for="kode">Atau masuk dengan kode teman</label><div class="baris2"><input id="kode" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BAKSO123"><button class="t k" id="gabung">Gabung</button></div>
+      <p class="galat" id="galat" role="alert"></p><button class="tautan" id="mundur">Kembali</button>
+    </div>
+    <div id="lobi" hidden>
+      <p class="koderoom">Kode room <b id="kodeku"></b></p><div id="kursi"></div>
+      <div class="dua" id="undang"><a class="t k" id="wa" target="_blank" rel="noopener">Undang di WA</a><button class="t" id="salin">Salin tautan</button></div>
+      <button class="t u lebar" id="mulairoom">Mulai</button><p class="pesanlobi" id="pesanlobi" role="status"></p><button class="tautan" id="keluarroom">Keluar dari room</button>
+    </div>
   </section>
 </main>
 
@@ -97,7 +118,9 @@ canvas#dunia{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 <div id="tirai" hidden><section id="lembar" role="dialog" aria-modal="true" tabindex="-1"></section></div>
 
 <script src="three.min.js"></script>
-<script src="aturan.js"></script>
-<script src="dunia.js"></script>
-<script src="main.js"></script>
+<script src="aturan.js?v=2"></script>
+<script src="dunia.js?v=2"></script>
+<script src="firebase-config.js?v=2"></script>
+<script src="daring.js?v=2"></script>
+<script src="main.js?v=2"></script>
 </body></html>

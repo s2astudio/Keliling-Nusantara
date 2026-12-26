@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Satu dokumen per pemain: scores/{uid}
+    match /scores/{uid} {
+      function pemilik() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+      function nilai(d, k) { return d.get(k, 0); }
+      function wajar(d, k) { return !(k in d) || (d[k] is int && d[k] >= 1 && d[k] <= 12000); }
+      function sah(d) {
+        return d.keys().hasOnly(['name', 's1', 's2', 's3', 's4', 's5', 'total', 'updatedAt'])
+          && d.keys().hasAll(['name', 'total', 'updatedAt'])
+          && d.name is string && d.name.matches('^[A-Za-z0-9_. -]{3,16}$')
+          && wajar(d, 's1') && wajar(d, 's2') && wajar(d, 's3') && wajar(d, 's4') && wajar(d, 's5')
+          && d.total is int
+          && d.total == nilai(d, 's1') + nilai(d, 's2') + nilai(d, 's3') + nilai(d, 's4') + nilai(d, 's5')
+          && d.updatedAt == request.time;
+      }
+      function naik(k) { return nilai(request.resource.data, k) >= nilai(resource.data, k); }
+
+      allow get: if true;
+      allow list: if request.query.limit <= 500;
+      allow create: if pemilik() && sah(request.resource.data);
+      // Skor hanya boleh naik, dan paling cepat sekali tiap 5 detik.
+      allow update: if pemilik() && sah(request.resource.data)
+        && naik('s1') && naik('s2') && naik('s3') && naik('s4') && naik('s5')
+        && request.time > resource.data.updatedAt + duration.value(5, 's');
+      allow delete: if pemilik();
+    }
+
+    // Math Hub: satu dokumen per pemain per jenjang, mathhub/{jenjang}/pemain/{uid}
+    match /mathhub/{jenjang}/pemain/{uid} {
+      function milikku() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+      function batas(v, maks) { return v is int && v >= 0 && v <= maks; }
+      function kelasCocok(k) {
+        return k is int && (
+          (jenjang == 'sd' && k >= 1 && k <= 6) || (jenjang == 'smp' && k >= 7 && k <= 9)
+          || (jenjang == 'sma' && k >= 10 && k <= 12) || (jenjang == 'umum' && k == 13));
+      }
+      function sahMH(d) {
+        return d.keys().hasOnly(['name', 'kelas', 's1', 's2', 's3', 's4', 's5', 'total', 'updatedAt'])
+          && d.keys().hasAll(['name', 'kelas', 's1', 's2', 's3', 's4', 's5', 'total', 'updatedAt'])
+          && d.name is string && d.name.matches('^[A-Za-z0-9_. -]{2,16}$')
+          && kelasCocok(d.kelas)
+          && batas(d.s1, 3000) && batas(d.s2, 1500) && batas(d.s3, 1200) && batas(d.s4, 1500) && batas(d.s5, 1100)
+          && d.total is int && d.total > 0 && d.total == d.s1 + d.s2 + d.s3 + d.s4 + d.s5
+          && d.updatedAt == request.time;
+      }
+      function tidakTurun(a, b) {
+        return b.s1 >= a.s1 && b.s2 >= a.s2 && b.s3 >= a.s3 && b.s4 >= a.s4 && b.s5 >= a.s5;
+      }
+
+      allow get: if true;
+      allow list: if request.query.limit <= 500;
+      allow create: if milikku() && sahMH(request.resource.data);
+      // Skor hanya boleh naik, dan paling cepat sekali tiap 5 detik.
+      allow update: if milikku() && sahMH(request.resource.data)
+        && tidakTurun(resource.data, request.resource.data)
+        && request.time > resource.data.updatedAt + duration.value(5, 's');
+      allow delete: if milikku();
+    }
+
+    // Keliling Nusantara: satu dokumen per room, nusantara/{kode}
+    match /nusantara/{kode} {
+      function aku() { return request.auth.uid; }
+      function anonim() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+      function kursiSah(k, u) {
+        return k.keys().hasOnly(['uid', 'nama', 'tokoh']) && k.uid == u
+          && k.nama is string && k.nama.matches('^[A-Za-z0-9_. -]{2,12}$')
+          && k.tokoh is int && k.tokoh >= 0 && k.tokoh <= 3;
+      }
+      function semuaKursi(d) {
+        return d.uids is list && d.kursi is list && d.uids.size() >= 1 && d.uids.size() <= 4
+          && d.kursi.size() == d.uids.size() && d.uids.toSet().size() == d.uids.size()
+          && kursiSah(d.kursi[0], d.uids[0])
+          && (d.uids.size() < 2 || kursiSah(d.kursi[1], d.uids[1]))
+          && (d.uids.size() < 3 || kursiSah(d.kursi[2], d.uids[2]))
+          && (d.uids.size() < 4 || kursiSah(d.kursi[3], d.uids[3]));
+      }
+      function sahRoom(d) {
+        return d.keys().hasOnly(['v', 'status', 'tuan', 'uids', 'kursi', 'mode', 'n', 'kapan', 'batas', 'giliran', 'wakil', 's', 'ekor'])
+          && d.keys().hasAll(['v', 'status', 'tuan', 'uids', 'kursi', 'mode', 'n', 'kapan', 'batas', 'giliran', 'wakil', 's', 'ekor'])
+          && d.v == 1 && d.status in ['lobi', 'main'] && d.mode in ['cepat', 'tuntas']
+          && d.tuan in d.uids && d.wakil is list && d.uids.hasAll(d.wakil)
+          && d.n is int && d.kapan == request.time && d.batas is int && d.batas >= 20 && d.batas <= 300
+          && (d.giliran == '' || d.giliran in d.uids)
+          && d.s is string && d.s.size() < 9000 && d.ekor is string && d.ekor.size() < 40000;
+      }
+      function lama() { return resource.data; }
+      function baru() { return request.resource.data; }
+      function anggota() { return aku() in lama().uids; }
+      function ubahan() { return baru().diff(lama()).affectedKeys(); }
+      function usang() { return request.time > lama().kapan + duration.value(6, 'h'); }
+
+      function buatRoom() {
+        return kode.matches('^[A-Z]{4,7}[0-9]{3}$') && sahRoom(baru()) && semuaKursi(baru())
+          && baru().status == 'lobi' && baru().uids == [aku()] && baru().tuan == aku()
+          && baru().n == 0 && baru().s == '' && baru().ekor == '' && baru().giliran == '' && baru().wakil == [];
+      }
+      // Di lobi: tiap orang hanya mengubah kursinya sendiri. Tuan rumah boleh mengeluarkan orang dan mengganti mode.
+      function ubahLobi() {
+        return lama().status == 'lobi' && baru().status == 'lobi' && semuaKursi(baru())
+          && ubahan().hasOnly(['uids', 'kursi', 'mode', 'tuan', 'kapan'])
+          && baru().uids.removeAll(lama().uids).size() + lama().uids.removeAll(baru().uids).size() <= 1
+          && (baru().uids.removeAll(lama().uids).size() == 0 || baru().uids.removeAll(lama().uids) == [aku()])
+          && (lama().uids.removeAll(baru().uids).size() == 0 || lama().uids.removeAll(baru().uids) == [aku()] || lama().tuan == aku())
+          && baru().kursi.removeAll(lama().kursi).size() <= 1
+          && (baru().kursi.removeAll(lama().kursi).size() == 0 || baru().kursi.removeAll(lama().kursi)[0].uid == aku())
+          && (baru().mode == lama().mode || lama().tuan == aku())
+          && (baru().tuan == lama().tuan || (lama().tuan == aku() && !(aku() in baru().uids)));
+      }
+      function mulaiMain() {
+        return lama().status == 'lobi' && baru().status == 'main' && lama().tuan == aku()
+          && ubahan().hasOnly(['status', 'n', 's', 'ekor', 'giliran', 'batas', 'kapan']) && baru().n == lama().n + 1;
+      }
+      // Saat main: hanya pemegang giliran, atau anggota lain setelah batas waktunya lewat.
+      function langkah() {
+        return lama().status == 'main' && baru().status == 'main' && anggota() && lama().giliran != ''
+          && ubahan().hasOnly(['n', 's', 'ekor', 'giliran', 'batas', 'kapan', 'wakil']) && baru().n == lama().n + 1
+          && (lama().giliran == aku()
+            ? lama().wakil.concat([aku()]).hasAll(baru().wakil)
+            : request.time > lama().kapan + duration.value(lama().batas, 's') && lama().wakil.concat([lama().giliran]).hasAll(baru().wakil));
+      }
+      // Pergi atau kembali: hanya status wakil milik sendiri.
+      function wakilSendiri() {
+        return lama().status == 'main' && anggota() && ubahan().hasOnly(['wakil'])
+          && baru().wakil.removeAll(lama().wakil).concat(lama().wakil.removeAll(baru().wakil)) == [aku()]
+          && baru().wakil.size() <= 4;
+      }
+      function ulang() {
+        return lama().status == 'main' && lama().giliran == '' && baru().status == 'lobi' && anggota()
+          && ubahan().hasOnly(['status', 'n', 's', 'ekor', 'kapan', 'wakil', 'uids', 'kursi', 'tuan'])
+          && baru().n == lama().n + 1 && baru().s == '' && baru().ekor == '' && baru().wakil == []
+          && semuaKursi(baru()) && lama().uids.hasAll(baru().uids) && lama().kursi.hasAll(baru().kursi)
+          && aku() in baru().uids && lama().wakil.hasAll(lama().uids.removeAll(baru().uids)) && baru().tuan == aku();
+      }
+
+      allow get: if anonim();
+      allow create: if anonim() && buatRoom();
+      allow update: if anonim() && (
+        (usang() && buatRoom())
+        || (sahRoom(baru()) && (ubahLobi() || mulaiMain() || langkah() || ulang()))
+        || wakilSendiri());
+      allow delete: if anonim() && lama().uids == [aku()];
+    }
+  }
+}
