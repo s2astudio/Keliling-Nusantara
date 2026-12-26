@@ -187,7 +187,7 @@
     try { await DARING.main(R.kode, d => { const p = d.kursi.map(q => ({ nama: q.nama, tokoh: q.tokoh, bot: false })); for (const i of [0, 1, 2, 3]) if (p.length < 4 && !p.some(q => q.tokoh === i)) p.push({ nama: TOKOH[i].nama, tokoh: i, bot: true }); return { s: JSON.stringify(KN.buat({ benih: Math.random() * 2 ** 31, mode: d.mode, pemain: p })), ekor: '[]', giliran: d.uids[0], batas: 60 }; }); } catch (e) { gagalDaring(e); $('mulairoom').disabled = false; }
   };
   function undangan() { const k = DARING.kodeRapi(new URLSearchParams(location.search).get('room')); if (!DARING.kodeSah(k)) return; try { history.replaceState(null, '', location.pathname); } catch { } bukaPintu(k); }
-  function dengarRoom(k) { lepasRoom(); simpan.tulis('room', k); const r = R = { kode: k, doc: null, n: -1, dasar: '', antre: [], tunda: [], tenggat: 0, batal: false }; r.berhenti = DARING.dengar(k, d => { if (R === r) kabarRoom(d); }, e => { if (R === r) { const p = galat(e); keMenu(); bukaPintu(k); $('galat').textContent = p; } }); }
+  function dengarRoom(k) { lepasRoom(); simpan.tulis('room', k); const r = R = { kode: k, doc: null, n: -1, dasar: '', antre: [], tunda: [], tenggat: 0, batal: false, gen: 0, rantai: Promise.resolve() }; r.berhenti = DARING.dengar(k, d => { if (R === r) kabarRoom(d); }, e => { if (R === r) { const p = galat(e); keMenu(); bukaPintu(k); $('galat').textContent = p; } }); }
   function gambarLobi() {
     const d = R.doc, tuan = d.tuan === DARING.uid; if ($('menu').hidden || $('lobi').hidden) { const r = R; R = null; keMenu(); R = r; tampilMenu('lobi'); }
     $('kodeku').textContent = R.kode; mode = d.mode; for (const q of $('mode').children) { q.setAttribute('aria-pressed', q.dataset.m === mode); q.disabled = !tuan; }
@@ -229,7 +229,14 @@
     const semua = [...r.tunda, ...out]; r.tunda = []; if (!semua.length) { await D.tunggu(800); return; }
     const u = r.doc.uids, g = z.giliran, orang = !z.pemain[g].bot && !z.pemain[g].keluar, isi = { s: JSON.stringify(z), aksi: semua, tambahWakil, giliran: z.fase === 'tamat' ? '' : orang ? u[g] : DARING.uid, batas: Math.min(280, Math.round(45 + out.reduce((q, a) => q + (a.t === 'lempar' ? 7 : 1.5), 0))) };
     const n = r.n; r.n = n + 1; r.dasar = isi.s; r.doc = { ...r.doc, n: n + 1, s: isi.s, giliran: isi.giliran, batas: isi.batas, wakil: w }; r.antre.push(...out); r.tenggat = performance.now() + isi.batas * 1000;
-    (async () => { for (let c = 0; R === r; c++) try { await DARING.langkah(r.kode, n, isi); r.putus = false; return; } catch (e) { if (R !== r) return; if (e.basi || e.pesan || (e.code === 'permission-denied' && c > 1)) { r.putus = false; r.n = -1; r.berhenti(); r.berhenti = DARING.dengar(r.kode, d => { if (R === r) kabarRoom(d); }, gagalDaring); return; } r.putus = true; await new Promise(q => setTimeout(q, Math.min(8000, 700 * 2 ** c))); } })();
+    // Dikirim satu per satu: langkah berikutnya menunggu yang sebelumnya benar-benar tersimpan.
+    const g0 = r.gen; r.rantai = r.rantai.then(async () => {
+      for (let c = 0; R === r && r.gen === g0; c++) try { await DARING.langkah(r.kode, n, isi); r.putus = false; return; } catch (e) {
+        if (R !== r || r.gen !== g0) return;
+        if (e.basi || e.pesan || (e.code === 'permission-denied' && c > 1)) { r.gen++; r.putus = false; r.n = -1; r.berhenti(); r.berhenti = DARING.dengar(r.kode, d => { if (R === r) kabarRoom(d); }, gagalDaring); return; }
+        r.putus = true; await new Promise(q => setTimeout(q, Math.min(8000, 700 * 2 ** c)));
+      }
+    });
   }
   const tunggu = () => new Promise(r => { R.bangun = () => { R && (R.bangun = null); r(); }; });
   async function putarDaring() {
